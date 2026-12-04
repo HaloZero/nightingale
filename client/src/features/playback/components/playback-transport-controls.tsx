@@ -134,13 +134,10 @@ export function TransportControls({
       aria-label={t('playback.playbackTransportControls.playbackPosition')}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p
-          ref={timerRef}
-          className="flex h-[28px] items-center whitespace-nowrap text-[16px] text-white/60 tabular-nums [@media(any-pointer:coarse)]:h-[44px]"
-        >
+        <p ref={timerRef} className="whitespace-nowrap text-[16px] text-white/60 tabular-nums">
           0:00 / {formatSeconds(duration)}
         </p>
-        <div className="flex h-[28px] shrink-0 items-center gap-0.5 [@media(any-pointer:coarse)]:h-[44px]">
+        <div className="flex shrink-0 items-center gap-0.5">
           <TransportButton
             icon={SkipBackIcon}
             label={t('playback.playbackTransportControls.previousLyricLine')}
