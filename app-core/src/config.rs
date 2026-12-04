@@ -170,6 +170,8 @@ impl LibrarySource {
     }
 }
 
+pub(crate) const ANALYZER_SETUP_REFRESH_VERSION: u32 = 1;
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct AppConfig {
@@ -263,6 +265,9 @@ pub struct AppConfig {
     /// after a short countdown.
     pub auto_continue_queue: Option<bool>,
     pub song_list_view: Option<String>,
+    /// Detail level the playback HUD settings block was left in:
+    /// `collapsed`, `expanded`, or `hidden`.
+    pub playback_hud_view: Option<String>,
     #[serde(default, deserialize_with = "deserialize_song_list_sort")]
     pub song_list_sort: Option<Vec<SongSort>>,
     /// Interface language preference (`system` or a BCP 47 tag such as
@@ -275,6 +280,8 @@ pub struct AppConfig {
     /// toggled by hand-editing `config.json` -- there is no settings-UI
     /// control for it.
     pub debug_mode: Option<bool>,
+    #[serde(default)]
+    pub analyzer_setup_version: Option<u32>,
 }
 
 fn default_data_path_option() -> Option<PathBuf> {
@@ -347,10 +354,12 @@ impl Default for AppConfig {
             refresh_lyrics_on_scan: None,
             auto_continue_queue: None,
             song_list_view: None,
+            playback_hud_view: None,
             song_list_sort: None,
             language: None,
             language_overrides: None,
             debug_mode: None,
+            analyzer_setup_version: None,
         }
     }
 }
@@ -371,6 +380,10 @@ impl AppConfig {
         self.data_path
             .clone()
             .unwrap_or_else(Self::default_data_path)
+    }
+
+    pub fn analyzer_setup_refresh_needed(&self) -> bool {
+        self.analyzer_setup_version.unwrap_or(0) < ANALYZER_SETUP_REFRESH_VERSION
     }
 
     fn with_defaults(mut self) -> Self {

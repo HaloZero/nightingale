@@ -172,6 +172,7 @@ export const appConfigSchema: z.ZodType<AppConfig> = z.object({
   refresh_lyrics_on_scan: nullableBoolean,
   auto_continue_queue: nullableBoolean,
   song_list_view: nullableString,
+  playback_hud_view: nullableString,
   song_list_sort: z
     .array(
       z.object({
@@ -183,6 +184,7 @@ export const appConfigSchema: z.ZodType<AppConfig> = z.object({
   language: nullableString,
   language_overrides: z.record(z.string(), z.string()).nullable(),
   debug_mode: nullableBoolean,
+  analyzer_setup_version: nullableNumber,
 });
 
 export const songsMetaSchema: z.ZodType<SongsMeta> = z.object({
