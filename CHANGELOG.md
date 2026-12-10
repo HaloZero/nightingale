@@ -11,24 +11,31 @@ GitHub Release body. If a section is missing the release is still created
 with a fallback body, but ideally every tagged version has its own entry
 below.
 
-## [Unreleased]
+## [1.5.0] - 2026-12-08
 
 ### Features
 
+- Added support for multiple song sources: combine a local folder with Plex, Jellyfin, and Navidrome, with per-source status and filtering while duplicate tracks stay separate.
 - Added French as an interface language.
 - Playback now has matching sliders for overall volume and guide vocals, plus pickers for microphone, background theme and video flavor, a monitor toggle, and a play/pause button, shown compactly with a single click to reveal the full controls and another to hide them for an uncluttered screen, with Nightingale remembering which of the three you left them in, with keyboard shortcuts shown as key caps beside each control. On touch screens these replace the old block of large on-screen buttons, and on phone-sized screens they start tucked away so they don't crowd the other playback controls. Your choices carry over to future songs, and overall volume also controls the final score sound.
-- Songs now carry a genre, read from file tags or the source library (Jellyfin/Navidrome/Plex) when available. The library sidebar gets a new Genres section, and genre is a filter alongside artist and album.
 - Added an experimental "Wav2Vec2-BERT Two-Pass Alignment" lyric timing option for English songs. It splits each song at natural pauses and re-times each chunk with a second model, falling back to the usual WhisperX timing wherever that model isn't confident or a song has no safe pause structure.
+- Songs in `.aiff` and `.aif` files are now picked up from your library like any other audio format.
+- Songs now carry a genre, read from file tags or the source library (Jellyfin/Navidrome/Plex) when available. The library sidebar gets a new Genres section, and genre is a filter alongside artist and album.
+- A failed analysis status badge now opens the failure log so you can read and copy the details. The log shows the analyzer's own error output, including FFmpeg's message and a CUDA out-of-memory traceback, instead of a generic "CUDA out of memory".
+- Settings has a new Log tab that shows the application log live, so you can watch what Nightingale is doing while a song is analyzed or an error happens. Self-hosted servers now also write `nightingale.log` to their data folder instead of logging to the container output only.
 
 ### Improvements
 
 - A small blue hint now appears on the profile picture and next to “Re-run Setup” for existing installs that should re-run setup to pick up the new analysis optimizations. It disappears for good once setup is run again.
 - Playback now requests a screen wake lock while a song is actively playing, so mobile and desktop browsers stop dimming or locking the screen mid-song. The lock releases on pause, on song end, and when the tab is backgrounded, and is re-requested automatically once the tab is visible again while still playing. No effect where the browser doesn't support the Wake Lock API. Check [caniuse](https://caniuse.com/wake-lock) for capabilities.
 - Playback on mobile web no longer loads or renders decorative backgrounds (shaders, Pixabay clips, custom backgrounds, or a video song's own bundled video), so a phone browser only has to load audio and lyrics. Desktop and the Tauri app are unaffected. The theme/flavor touch controls and their status text are hidden on mobile web accordingly.
+- The library search field now has a clear button, so you can drop the current search with one click instead of selecting and deleting the text. It disappears while the field is empty.
 - Play is now the leftmost quick-action button on each song, ahead of Queue, and the actions column in the song table always has enough room for both buttons so they no longer look squeezed together. The quick-action Realign shortcut was removed; realigning a song is still available from its song details and from the library's bulk actions menu.
 
 ### Fixes
 
+- Re-running setup now installs the Wav2Vec2-BERT two-pass alignment modules, so selecting that lyric timing option no longer fails with `ModuleNotFoundError`.
+- Setup now downloads FFmpeg from GitHub mirrors for Linux and Windows, so the bundled tools arrive much faster than the old slow static-build host. macOS keeps its signed Evermeet build, updated to FFmpeg 9.1.
 - Lyric lines now scale with viewport width and balance wrapped lines, so medium-length sentences no longer strand their last word on a new line.
 - The desktop window bar stays visible and usable while the setup wizard or the small-screen sidebar menu is open, and it no longer takes up space over the playback screen.
 - The phone queue link now keeps the same address across launches, so a QR code scanned earlier keeps working. A phone that scans a new code is also no longer turned away as "remote link is not valid" because of a cookie left from an earlier code.

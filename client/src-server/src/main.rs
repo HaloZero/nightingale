@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 use clap::Parser;
 use server::{AppState, EventBus};
-use tracing_subscriber::EnvFilter;
+
+mod logging;
 
 #[derive(Debug, Parser)]
 #[command(name = "server", about = "Nightingale self-hosted web server.")]
@@ -51,12 +52,7 @@ async fn main() -> Result<(), String> {
 
     let _ = dotenvy_quiet();
 
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("info,tower_http=info,server=info")),
-        )
-        .init();
+    logging::init();
 
     if let Err(e) = app_core::startup() {
         tracing::error!("startup failed: {e}");
@@ -108,27 +104,28 @@ async fn main() -> Result<(), String> {
 /// and kicks off a scan. It no-ops when the folder source is already pinned here
 /// to avoid a needless rescan on every restart.
 fn pin_folder_library(path: &str) {
-    use app_core::{AppConfig, LibrarySource};
+    use app_core::{AppConfig, LibrarySource, LibrarySourceEntry};
 
     let desired = LibrarySource::Folder {
         path: std::path::PathBuf::from(path),
     };
+    let desired_entry = LibrarySourceEntry::new(desired.clone());
 
-    let mut config = AppConfig::load();
-    if config.library_source.as_ref() == Some(&desired) {
+    let config = AppConfig::load();
+    if config.library_sources.len() == 1 && config.library_sources[0] == desired_entry {
         tracing::info!(path, "library already pinned to folder; not rescanning");
         return;
     }
 
-    config.library_source = Some(desired);
-    config.last_folder = None;
-    config.save();
+    if let Err(error) = app_core::replace_library_sources(vec![desired]) {
+        tracing::warn!(path, %error, "failed to pin library folder");
+        return;
+    }
 
     tracing::info!(
         path,
         "pinned library to folder from NIGHTINGALE_LIBRARY_PATH"
     );
-    app_core::start_scan();
 }
 
 fn dotenvy_quiet() -> std::io::Result<()> {

@@ -3,7 +3,12 @@ import type { SongOrigin } from "./SongOrigin";
 import type { TranscriptSource } from "./TranscriptSource";
 import type { UsdxBundle } from "./UsdxBundle";
 
-export type Song = { path: string, file_hash: string, title: string, artist: string, album: string, genre: string | null, duration_secs: number, album_art_path: string | null, is_analyzed: boolean, language: string | null, transcript_source: TranscriptSource | null, 
+export type Song = { path: string, file_hash: string, 
+/**
+ * Configured source entry this row came from. Older libraries have
+ * `None`; startup backfills it from the migrated single-source config.
+ */
+source_id: string | null, title: string, artist: string, album: string, genre: string | null, duration_secs: number, album_art_path: string | null, is_analyzed: boolean, language: string | null, transcript_source: TranscriptSource | null, 
 /**
  * Which forced-alignment backend actually produced this song's current
  * timing (`"whisperx"`, `"ctc"`, `"qwen"`, `"wav2vec2_bert"`, or

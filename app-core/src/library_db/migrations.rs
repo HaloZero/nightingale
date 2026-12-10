@@ -245,6 +245,17 @@ pub(super) fn run_migrations(conn: &mut SqliteConnection) -> Result<(), Nighting
         ",
         )?;
     }
+    if version < 4 {
+        conn.batch_execute(
+            "
+            ALTER TABLE songs ADD COLUMN source_id TEXT;
+            CREATE INDEX IF NOT EXISTS idx_songs_source ON songs(source_id);
+            ALTER TABLE playlists ADD COLUMN source_id TEXT NOT NULL DEFAULT '';
+            ALTER TABLE library_meta ADD COLUMN scan_source_id TEXT;
+            DELETE FROM playlists;
+        ",
+        )?;
+    }
     conn.batch_execute(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
     Ok(())
 }

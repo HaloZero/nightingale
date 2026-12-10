@@ -50,6 +50,7 @@ export const useAnalysis = () => {
     query,
     status,
     transcript_source,
+    source_id,
     language: languageFilter,
   } = useLibraryFilter();
   const { search } = useSearch();
@@ -64,6 +65,7 @@ export const useAnalysis = () => {
       query,
       status,
       transcript_source,
+      source_id,
       search: search || null,
       language: languageFilter,
     });
@@ -220,6 +222,7 @@ export const useAnalysis = () => {
     query,
     status,
     transcript_source,
+    source_id,
     search,
     languageFilter,
   ]);

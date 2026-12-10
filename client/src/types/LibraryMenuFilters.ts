@@ -11,4 +11,8 @@ language: string | null,
 /**
  * Folder path prefix (ending in a separator) from a folder menu item.
  */
-folder: string | null, };
+folder: string | null, 
+/**
+ * Configured source entry selected in the toolbar source filter.
+ */
+source_id: string | null, };

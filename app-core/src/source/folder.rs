@@ -18,7 +18,9 @@ use crate::usdx;
 
 use super::{MediaSource, SCAN_BATCH_SIZE, ScanContext, SourceKind, flush_batch};
 
-const AUDIO_EXTENSIONS: &[&str] = &["mp3", "flac", "ogg", "opus", "wav", "m4a", "aac", "wma"];
+const AUDIO_EXTENSIONS: &[&str] = &[
+    "mp3", "flac", "ogg", "opus", "wav", "m4a", "aac", "wma", "aiff", "aif",
+];
 const VIDEO_EXTENSIONS: &[&str] = &["mp4", "mkv", "avi", "webm", "mov", "m4v"];
 
 #[derive(Debug, Clone, Copy)]
@@ -30,16 +32,21 @@ enum MediaKind {
 }
 
 pub(crate) struct FolderSource {
+    id: String,
     root: PathBuf,
 }
 
 impl FolderSource {
-    pub(crate) fn new(root: PathBuf) -> Self {
-        Self { root }
+    pub(crate) fn new(id: String, root: PathBuf) -> Self {
+        Self { id, root }
     }
 }
 
 impl MediaSource for FolderSource {
+    fn id(&self) -> &str {
+        &self.id
+    }
+
     fn kind(&self) -> SourceKind {
         SourceKind::Folder
     }
@@ -63,16 +70,24 @@ impl MediaSource for FolderSource {
             .iter()
             .map(|(p, _)| p.to_string_lossy().into_owned())
             .collect();
-        let removed_hashes = library_db::delete_songs_not_in_paths(&paths).unwrap_or_default();
+        let removed_hashes =
+            library_db::delete_songs_not_in_paths(&self.id, &paths).unwrap_or_default();
         for hash in &removed_hashes {
             purge_song_analysis_data(hash);
         }
-        let _ = library_db::update_library_meta(&folder_label, media_files.len());
+        let _ = library_db::update_source_scan_meta(&self.id, &folder_label, media_files.len());
 
         // Loaded once and reused below for both "what's new" (the `pending`
         // filter) and the lyrics-flags refresh pass -- avoids a second
-        // full-library query.
-        let known_songs = library_db::load_all_songs().unwrap_or_default();
+        // full-library query. Scoped to this source: a song from another
+        // source sharing an (unlikely) identical path must not suppress a
+        // genuinely new file here, and lyrics-flags refresh has no reason to
+        // redo another source's songs on every one of this source's scans.
+        let known_songs: Vec<Song> = library_db::load_all_songs()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|s| s.source_id.as_deref() == Some(self.id.as_str()))
+            .collect();
         let already_processed: HashSet<String> = known_songs
             .iter()
             .map(|s| s.path.to_string_lossy().into_owned())
@@ -107,7 +122,8 @@ impl MediaSource for FolderSource {
                 MediaKind::Nge => build_nge_song(path, ctx.cache),
             };
             match result {
-                Ok(song) => {
+                Ok(mut song) => {
+                    song.source_id = Some(self.id.clone());
                     batch.push(song);
                     added += 1;
                 }
@@ -133,7 +149,7 @@ impl MediaSource for FolderSource {
         }
 
         if library_db::scan_generation_is_current(generation) {
-            sync_folder_playlists(&self.root);
+            sync_folder_playlists(&self.id, &self.root);
         }
         info!("[scanner] Folder scan finished: \"{folder_label}\"");
         Ok(())
@@ -235,8 +251,8 @@ fn refresh_lyrics_flags(known_songs: &[Song], generation: u64) {
     info!("[scanner] Lyrics-flags refresh finished: {changed} song(s) changed");
 }
 
-fn sync_folder_playlists(root: &Path) {
-    let song_paths = library_db::load_song_path_strings().unwrap_or_default();
+fn sync_folder_playlists(source_id: &str, root: &Path) {
+    let song_paths = library_db::load_song_path_strings(source_id).unwrap_or_default();
     let canonical_song_paths: HashMap<PathBuf, String> = song_paths
         .into_iter()
         .filter_map(|stored| {
@@ -283,7 +299,7 @@ fn sync_folder_playlists(root: &Path) {
     }
 
     if let Err(error) =
-        library_db::replace_all_playlists(&playlists, PlaylistSongKeyKind::LocalPath)
+        library_db::replace_all_playlists(source_id, &playlists, PlaylistSongKeyKind::LocalPath)
     {
         warn!("Failed to sync folder playlists: {error}");
     }
