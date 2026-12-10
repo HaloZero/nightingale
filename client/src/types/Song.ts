@@ -11,8 +11,8 @@ export type Song = { path: string, file_hash: string,
 source_id: string | null, title: string, artist: string, album: string, genre: string | null, duration_secs: number, album_art_path: string | null, is_analyzed: boolean, language: string | null, transcript_source: TranscriptSource | null, 
 /**
  * Which forced-alignment backend actually produced this song's current
- * timing (`"whisperx"`, `"ctc"`, `"qwen"`, `"wav2vec2_bert"`, or
- * `"wav2vec2_bert_2pass"` -- see `read_transcript_meta`). `None` for
+ * timing (`"whisperx"`, `"ctc"`, `"qwen"`, or `"wav2vec2_bert_2pass"`
+ * -- see `read_transcript_meta`). `None` for
  * `Lrc`/`Usdx` sources (no aligner runs for those) and for songs
  * analyzed before this field existed, until they're realigned.
  */
