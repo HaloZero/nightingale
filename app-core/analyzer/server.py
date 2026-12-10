@@ -38,21 +38,8 @@ if os.name == "nt":
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from gpu import (
-    end_of_song_cleanup,
-    hard_free_gpu,
-    log_vram,
-    reset_peak_stats,
-    vram_snapshot,
-)
-from whisper_compat import (
-    detect_device,
-    is_oom,
-    set_align_backend,
-    set_progress_sink,
-    set_starting_sink,
-    set_timing_sink,
-)
+from gpu import end_of_song_cleanup, hard_free_gpu, log_vram, reset_peak_stats, vram_snapshot
+from whisper_compat import detect_device, is_oom, set_align_backend, set_progress_sink, set_starting_sink, set_timing_sink
 from audio import set_vocal_threshold_pct
 from pipeline import run_pipeline
 

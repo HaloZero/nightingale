@@ -9,10 +9,7 @@ import cjk
 from audio import ALIGNMENT_SAMPLE_RATE, detect_vocal_region, silent_gaps
 from gpu import gpu_model
 from language import detect_language_multiwindow
-from whisper_compat import (
-    progress, align_device_for, compute_type_for, align_with_fallback, get_align_backend,
-    get_effective_align_backend, load_whisper_model,
-)
+from whisper_compat import progress, align_device_for, compute_type_for, align_with_fallback, get_align_backend, get_effective_align_backend, load_whisper_model
 
 
 def align_lyrics(
@@ -108,10 +105,7 @@ def align_lyrics(
             if qwen_segments:
                 print(f"[nightingale:LOG] First segment: '{qwen_segments[0]['text'][:100]}'", flush=True)
                 print(f"[nightingale:LOG] Last segment: '{qwen_segments[-1]['text'][:100]}'", flush=True)
-            return {
-                "language": language, "segments": qwen_segments, "source": "lyrics",
-                "align_backend": "qwen",
-            }
+            return {"language": language, "segments": qwen_segments, "source": "lyrics", "align_backend": "qwen"}
         print(
             "[nightingale:LOG] Qwen lyrics alignment unavailable; falling back to wav2vec2 path",
             flush=True,
@@ -157,10 +151,7 @@ def align_lyrics(
             if segments:
                 print(f"[nightingale:LOG] First segment: '{segments[0]['text'][:100]}'", flush=True)
                 print(f"[nightingale:LOG] Last segment: '{segments[-1]['text'][:100]}'", flush=True)
-            return {
-                "language": language, "segments": segments, "source": "lyrics",
-                "align_backend": "wav2vec2_bert_2pass",
-            }
+            return {"language": language, "segments": segments, "source": "lyrics", "align_backend": "wav2vec2_bert_2pass"}
         print(
             f"[nightingale:LOG] wav2vec2-bert-2pass unsupported for language "
             f"'{language}'; falling back to whisperx path",
@@ -212,10 +203,7 @@ def align_lyrics(
         print(f"[nightingale:LOG] First segment: '{segments[0]['text'][:100]}'", flush=True)
         print(f"[nightingale:LOG] Last segment: '{segments[-1]['text'][:100]}'", flush=True)
 
-    return {
-        "language": language, "segments": segments, "source": "lyrics",
-        "align_backend": get_effective_align_backend(),
-    }
+    return {"language": language, "segments": segments, "source": "lyrics", "align_backend": get_effective_align_backend()}
 
 # LRC line timestamps are often a little early or late, so each line is aligned
 # against its window widened by this much on both sides.
