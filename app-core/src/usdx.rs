@@ -551,6 +551,8 @@ pub(crate) fn build_usdx_song(path: &Path, cache: &CacheDir) -> Result<Song, Nig
         // tag -- these track only the latter two sources.
         has_lrc_file: false,
         has_embedded_lyrics: false,
+        // USDX timing comes from the chart, not an analyzer pass.
+        analysis: None,
     };
 
     Ok(song)

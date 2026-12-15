@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { PLAYER_COLOR_VALUES } from '@/shared/player-colors';
+import type { AnalysisSnapshot } from '@/types/AnalysisSnapshot';
 import type { AppConfig } from '@/types/AppConfig';
 import type { CachePaths } from '@/types/CachePaths';
 import type { LibrarySource } from '@/types/LibrarySource';
@@ -235,6 +236,17 @@ const songOriginSchema: z.ZodType<SongOrigin> = z.discriminatedUnion('kind', [
   }),
 ]);
 
+const analysisSnapshotSchema: z.ZodType<AnalysisSnapshot> = z.object({
+  analyzed_at: z.number(),
+  whisper_model: nullableString,
+  align_backend: nullableString,
+  source: z.enum(['Lyrics', 'Generated', 'Usdx', 'Lrc']).nullable(),
+  language: nullableString,
+  key: nullableString,
+  tempo: z.number(),
+  no_stems: z.boolean(),
+});
+
 export const songSchema: z.ZodType<Song> = z.object({
   path: z.string(),
   file_hash: z.string(),
@@ -259,6 +271,7 @@ export const songSchema: z.ZodType<Song> = z.object({
   no_stems: z.boolean(),
   has_lrc_file: z.boolean(),
   has_embedded_lyrics: z.boolean(),
+  analysis: analysisSnapshotSchema.nullable(),
 });
 
 export const webBootstrapSchema = z.object({

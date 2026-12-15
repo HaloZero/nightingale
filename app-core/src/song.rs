@@ -147,6 +147,12 @@ pub struct Song {
     /// attempted) and remote-source songs.
     #[serde(default)]
     pub has_embedded_lyrics: bool,
+    /// Snapshot of the analysis pass that produced the fields above, kept
+    /// for diagnostics and future re-analysis decisions. `None` for rows
+    /// written before this field existed, and for USDX songs (their timing
+    /// never goes through the analyzer).
+    #[serde(default)]
+    pub analysis: Option<AnalysisSnapshot>,
 }
 
 impl Song {
@@ -162,6 +168,63 @@ impl Song {
 
 fn default_tempo() -> f64 {
     1.0
+}
+
+/// Full snapshot of the analysis pass that produced a song's current
+/// timing -- the model/backend that ran, what it produced, and when.
+/// Captured on top of (not instead of) the individual analysis-derived
+/// fields on `Song` (`align_backend`, `key`, `tempo`, ...), which existing
+/// UI and filter code already reads directly.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AnalysisSnapshot {
+    /// Unix seconds when this analysis pass completed. `u32` (not `u64`,
+    /// unlike `ScoreRecord::played_at`) so ts-rs emits a plain TS `number`
+    /// here instead of `bigint` -- this field is actually run through zod
+    /// validation at a transport boundary (`songSchema`), which only
+    /// accepts a real JS `bigint`, never the plain JSON `number` a `u64`
+    /// deserializes as. Good until the year 2106.
+    pub analyzed_at: u32,
+    /// Configured ASR model for this pass (e.g. `"large-v3"`) -- recorded
+    /// for every completed pass regardless of which align backend ran,
+    /// mirroring `analysis_timings.whisper_model`. `None` only when the
+    /// model wasn't known at capture time (a pre-existing transcript found
+    /// during a library scan, before this field existed).
+    #[serde(default)]
+    pub whisper_model: Option<String>,
+    /// Forced-alignment backend that produced the current timing -- see
+    /// `Song::align_backend`'s doc comment for the possible values.
+    #[serde(default)]
+    pub align_backend: Option<String>,
+    #[serde(default)]
+    pub source: Option<TranscriptSource>,
+    #[serde(default)]
+    pub language: Option<String>,
+    #[serde(default)]
+    pub key: Option<String>,
+    #[serde(default = "default_tempo")]
+    pub tempo: f64,
+    #[serde(default)]
+    pub no_stems: bool,
+}
+
+impl AnalysisSnapshot {
+    pub(crate) fn now(meta: &TranscriptMetaInfo, whisper_model: Option<String>) -> Self {
+        let analyzed_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX))
+            .unwrap_or(0);
+        Self {
+            analyzed_at,
+            whisper_model,
+            align_backend: meta.align_backend.clone(),
+            source: Some(meta.source),
+            language: meta.language.clone(),
+            key: meta.key.clone(),
+            tempo: meta.tempo,
+            no_stems: meta.no_stems,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -324,19 +387,26 @@ pub(crate) fn build_song(
     let file_hash = compute_file_hash(path)?;
 
     let is_analyzed = cache.transcript_exists(&file_hash);
-    let (transcript_source, language, key, tempo, no_stems, align_backend) = if is_analyzed {
-        let meta = read_transcript_meta(cache, &file_hash);
-        (
-            Some(meta.source),
-            meta.language,
-            meta.key,
-            meta.tempo,
-            meta.no_stems,
-            meta.align_backend,
-        )
-    } else {
-        (None, None, None, default_tempo(), false, None)
-    };
+    let (transcript_source, language, key, tempo, no_stems, align_backend, analysis) =
+        if is_analyzed {
+            let meta = read_transcript_meta(cache, &file_hash);
+            // The ASR model isn't recorded in the transcript itself, and a
+            // pre-existing transcript discovered at scan time carries no
+            // completion timestamp of its own -- `analyzed_at` here is the
+            // scan time, not the original analysis time.
+            let analysis = AnalysisSnapshot::now(&meta, None);
+            (
+                Some(meta.source),
+                meta.language,
+                meta.key,
+                meta.tempo,
+                meta.no_stems,
+                meta.align_backend,
+                Some(analysis),
+            )
+        } else {
+            (None, None, None, default_tempo(), false, None, None)
+        };
 
     let FileDerivedFields {
         title,
@@ -373,6 +443,7 @@ pub(crate) fn build_song(
         no_stems,
         has_lrc_file,
         has_embedded_lyrics,
+        analysis,
     })
 }
 
@@ -490,6 +561,8 @@ pub(crate) fn build_nge_song(path: &Path, cache: &CacheDir) -> Result<Song, Nigh
         no_stems: meta.no_stems,
         has_lrc_file: false,
         has_embedded_lyrics: false,
+        // .nge bundles don't carry an analysis snapshot of their own.
+        analysis: None,
     })
 }
 

@@ -8,6 +8,7 @@ import type { QueuedStatus } from '@/types/QueuedStatus';
 import type { Song } from '@/types/Song';
 
 import { AlbumArt } from '../song/album-art';
+import { AlignBackendBadge } from '../song/align-backend-badge';
 import { LanguageBadge, NgeBadge, isDisplayableLanguage } from '../song/language-badge';
 import { StatusBadge } from '../song/status-badge';
 
@@ -71,6 +72,12 @@ export const SongDetailsHeader = ({
           <NgeBadge song={song} />
         </>
       ) : null}
+      {song.align_backend === null ? null : (
+        <>
+          <span aria-hidden="true">·</span>
+          <AlignBackendBadge alignBackend={song.align_backend} />
+        </>
+      )}
       <span aria-hidden="true">·</span>
       <span className="tabular-nums">{formatSeconds(song.duration_secs)}</span>
     </div>
