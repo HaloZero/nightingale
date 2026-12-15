@@ -4,9 +4,9 @@ import type { TranscriptSource } from "./TranscriptSource";
 /**
  * Full snapshot of the analysis pass that produced a song's current
  * timing -- the model/backend that ran, what it produced, and when.
- * Captured on top of (not instead of) the individual analysis-derived
- * fields on `Song` (`align_backend`, `key`, `tempo`, ...), which existing
- * UI and filter code already reads directly.
+ * This is the single source for that data: `Song` does not duplicate any
+ * of these fields itself (unlike `key`/`tempo`/`transcript_source`, which
+ * existing UI and filter code reads directly off `Song`).
  */
 export type AnalysisSnapshot = { 
 /**
@@ -27,7 +27,8 @@ analyzed_at: number,
  */
 whisper_model: string | null, 
 /**
- * Forced-alignment backend that produced the current timing -- see
- * `Song::align_backend`'s doc comment for the possible values.
+ * Forced-alignment backend that produced the current timing --
+ * `"whisperx"`, `"ctc"`, `"qwen"`, or `"wav2vec2_bert_2pass"`. `None`
+ * for `Lrc`/`Usdx` sources (no aligner runs for those).
  */
 align_backend: string | null, source: TranscriptSource | null, language: string | null, key: string | null, tempo: number, no_stems: boolean, };

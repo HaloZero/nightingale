@@ -109,13 +109,6 @@ pub struct Song {
     pub language: Option<String>,
     #[serde(default)]
     pub transcript_source: Option<TranscriptSource>,
-    /// Which forced-alignment backend actually produced this song's current
-    /// timing (`"whisperx"`, `"ctc"`, `"qwen"`, or `"wav2vec2_bert_2pass"`
-    /// -- see `read_transcript_meta`). `None` for
-    /// `Lrc`/`Usdx` sources (no aligner runs for those) and for songs
-    /// analyzed before this field existed, until they're realigned.
-    #[serde(default)]
-    pub align_backend: Option<String>,
     #[serde(default)]
     pub key: Option<String>,
     #[serde(default)]
@@ -147,10 +140,13 @@ pub struct Song {
     /// attempted) and remote-source songs.
     #[serde(default)]
     pub has_embedded_lyrics: bool,
-    /// Snapshot of the analysis pass that produced the fields above, kept
-    /// for diagnostics and future re-analysis decisions. `None` for rows
-    /// written before this field existed, and for USDX songs (their timing
-    /// never goes through the analyzer).
+    /// Snapshot of the analysis pass that produced the fields above --
+    /// the model/backend that ran, what it produced, and when. The sole
+    /// source for which forced-alignment backend produced a song's current
+    /// timing (`"whisperx"`, `"ctc"`, `"qwen"`, or `"wav2vec2_bert_2pass"`;
+    /// read `analysis.align_backend`, there is no separate top-level
+    /// field). `None` for rows written before this field existed, and for
+    /// USDX songs (their timing never goes through the analyzer).
     #[serde(default)]
     pub analysis: Option<AnalysisSnapshot>,
 }
@@ -172,9 +168,9 @@ fn default_tempo() -> f64 {
 
 /// Full snapshot of the analysis pass that produced a song's current
 /// timing -- the model/backend that ran, what it produced, and when.
-/// Captured on top of (not instead of) the individual analysis-derived
-/// fields on `Song` (`align_backend`, `key`, `tempo`, ...), which existing
-/// UI and filter code already reads directly.
+/// This is the single source for that data: `Song` does not duplicate any
+/// of these fields itself (unlike `key`/`tempo`/`transcript_source`, which
+/// existing UI and filter code reads directly off `Song`).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct AnalysisSnapshot {
@@ -192,8 +188,9 @@ pub struct AnalysisSnapshot {
     /// during a library scan, before this field existed).
     #[serde(default)]
     pub whisper_model: Option<String>,
-    /// Forced-alignment backend that produced the current timing -- see
-    /// `Song::align_backend`'s doc comment for the possible values.
+    /// Forced-alignment backend that produced the current timing --
+    /// `"whisperx"`, `"ctc"`, `"qwen"`, or `"wav2vec2_bert_2pass"`. `None`
+    /// for `Lrc`/`Usdx` sources (no aligner runs for those).
     #[serde(default)]
     pub align_backend: Option<String>,
     #[serde(default)]
@@ -387,26 +384,24 @@ pub(crate) fn build_song(
     let file_hash = compute_file_hash(path)?;
 
     let is_analyzed = cache.transcript_exists(&file_hash);
-    let (transcript_source, language, key, tempo, no_stems, align_backend, analysis) =
-        if is_analyzed {
-            let meta = read_transcript_meta(cache, &file_hash);
-            // The ASR model isn't recorded in the transcript itself, and a
-            // pre-existing transcript discovered at scan time carries no
-            // completion timestamp of its own -- `analyzed_at` here is the
-            // scan time, not the original analysis time.
-            let analysis = AnalysisSnapshot::now(&meta, None);
-            (
-                Some(meta.source),
-                meta.language,
-                meta.key,
-                meta.tempo,
-                meta.no_stems,
-                meta.align_backend,
-                Some(analysis),
-            )
-        } else {
-            (None, None, None, default_tempo(), false, None, None)
-        };
+    let (transcript_source, language, key, tempo, no_stems, analysis) = if is_analyzed {
+        let meta = read_transcript_meta(cache, &file_hash);
+        // The ASR model isn't recorded in the transcript itself, and a
+        // pre-existing transcript discovered at scan time carries no
+        // completion timestamp of its own -- `analyzed_at` here is the
+        // scan time, not the original analysis time.
+        let analysis = AnalysisSnapshot::now(&meta, None);
+        (
+            Some(meta.source),
+            meta.language,
+            meta.key,
+            meta.tempo,
+            meta.no_stems,
+            Some(analysis),
+        )
+    } else {
+        (None, None, None, default_tempo(), false, None)
+    };
 
     let FileDerivedFields {
         title,
@@ -432,7 +427,6 @@ pub(crate) fn build_song(
         is_analyzed,
         language,
         transcript_source,
-        align_backend,
         key,
         override_key: None,
         tempo,
@@ -550,7 +544,6 @@ pub(crate) fn build_nge_song(path: &Path, cache: &CacheDir) -> Result<Song, Nigh
         is_analyzed: meta.is_analyzed,
         language: meta.language,
         transcript_source: meta.transcript_source,
-        align_backend: None,
         key: meta.key,
         override_key: meta.override_key,
         tempo: meta.tempo,

@@ -9,15 +9,7 @@ export type Song = { path: string, file_hash: string,
  * Configured source entry this row came from. Older libraries have
  * `None`; startup backfills it from the migrated single-source config.
  */
-source_id: string | null, title: string, artist: string, album: string, genre: string | null, duration_secs: number, album_art_path: string | null, is_analyzed: boolean, language: string | null, transcript_source: TranscriptSource | null, 
-/**
- * Which forced-alignment backend actually produced this song's current
- * timing (`"whisperx"`, `"ctc"`, `"qwen"`, or `"wav2vec2_bert_2pass"`
- * -- see `read_transcript_meta`). `None` for
- * `Lrc`/`Usdx` sources (no aligner runs for those) and for songs
- * analyzed before this field existed, until they're realigned.
- */
-align_backend: string | null, key: string | null, override_key: string | null, tempo: number, key_offset: number, is_video: boolean, usdx: UsdxBundle | null, origin: SongOrigin, 
+source_id: string | null, title: string, artist: string, album: string, genre: string | null, duration_secs: number, album_art_path: string | null, is_analyzed: boolean, language: string | null, transcript_source: TranscriptSource | null, key: string | null, override_key: string | null, tempo: number, key_offset: number, is_video: boolean, usdx: UsdxBundle | null, origin: SongOrigin, 
 /**
  * True when the song was made playable from provided LRC without stem
  * separation: playback uses the original mix and the guide control is
@@ -40,9 +32,12 @@ has_lrc_file: boolean,
  */
 has_embedded_lyrics: boolean, 
 /**
- * Snapshot of the analysis pass that produced the fields above, kept
- * for diagnostics and future re-analysis decisions. `None` for rows
- * written before this field existed, and for USDX songs (their timing
- * never goes through the analyzer).
+ * Snapshot of the analysis pass that produced the fields above --
+ * the model/backend that ran, what it produced, and when. The sole
+ * source for which forced-alignment backend produced a song's current
+ * timing (`"whisperx"`, `"ctc"`, `"qwen"`, or `"wav2vec2_bert_2pass"`;
+ * read `analysis.align_backend`, there is no separate top-level
+ * field). `None` for rows written before this field existed, and for
+ * USDX songs (their timing never goes through the analyzer).
  */
 analysis: AnalysisSnapshot | null, };

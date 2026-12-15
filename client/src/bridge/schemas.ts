@@ -260,7 +260,6 @@ export const songSchema: z.ZodType<Song> = z.object({
   is_analyzed: z.boolean(),
   language: nullableString,
   transcript_source: z.enum(['Lyrics', 'Generated', 'Usdx', 'Lrc']).nullable(),
-  align_backend: nullableString,
   key: nullableString,
   override_key: nullableString,
   tempo: z.number(),

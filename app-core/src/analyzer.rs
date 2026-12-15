@@ -688,10 +688,8 @@ pub(crate) fn update_song_analyzed(
         }
         // LRC-provided songs without stem separation are flagged in the
         // transcript; mirror that onto the song so playback hides the guide.
-        // Also carries which backend actually aligned it, for the same reason.
         let meta = read_transcript_meta(&CacheDir::new(), file_hash);
         song.no_stems = meta.no_stems;
-        song.align_backend = meta.align_backend.clone();
         let whisper_model = Some(AppConfig::load().whisper_model().to_string());
         song.analysis = Some(AnalysisSnapshot::now(&meta, whisper_model));
     } else {
@@ -700,7 +698,6 @@ pub(crate) fn update_song_analyzed(
         song.tempo = 1.0;
         song.key_offset = 0;
         song.no_stems = false;
-        song.align_backend = None;
         song.analysis = None;
     }
     library_db::update_song_fields(file_hash, &song).is_ok()
