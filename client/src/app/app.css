@@ -276,6 +276,20 @@
       min-width: 4rem;
     }
   }
+
+  /* Below typical phone widths, trade Status's reserved width back for Band:
+     most rows no longer show a badge once analysis is ready, so Status rarely
+     needs its full width here, while Band is otherwise dropped entirely. */
+  @container (max-width: 460px) {
+    .song-table-band {
+      display: table-cell;
+      width: 5rem;
+    }
+
+    .song-table-status {
+      width: 5rem;
+    }
+  }
 }
 
 @layer utilities {

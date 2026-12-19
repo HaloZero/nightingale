@@ -181,8 +181,6 @@
   "library.songList.songColumns.cover": "封面",
   "library.songList.songTable.sortedValue1PriorityValue2": "，按{{value1}}排序，优先级 {{value2}}",
   "library.songList.viewDetailsLabel": "查看{{title}}的详情",
-  "library.songStatus.aiAligned": "AI 对齐",
-  "library.songStatus.aiTranscribed": "AI 转写",
   "library.songStatus.analyzing": "正在分析 {{progress}}%",
   "library.songStatus.copyFailureLog": "复制分析日志",
   "library.songStatus.copyFailureLogFailed": "无法复制分析日志",

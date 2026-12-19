@@ -181,8 +181,6 @@
   "library.songList.songColumns.cover": "Cover",
   "library.songList.songTable.sortedValue1PriorityValue2": ", sortiert nach {{value1}}, Priorität {{value2}}",
   "library.songList.viewDetailsLabel": "Details für {{title}} anzeigen",
-  "library.songStatus.aiAligned": "KI-ausgerichtet",
-  "library.songStatus.aiTranscribed": "KI-transkribiert",
   "library.songStatus.analyzing": "Analyse {{progress}} %",
   "library.songStatus.copyFailureLog": "Analyselog kopieren",
   "library.songStatus.copyFailureLogFailed": "Analyselog konnte nicht kopiert werden",
