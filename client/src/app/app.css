@@ -290,6 +290,14 @@
       width: 5rem;
     }
   }
+
+  /* On the smallest phones, Song and Band need the room more than Status
+     does: Status is still available from the song's own details. */
+  @container (max-width: 380px) {
+    .song-table-status {
+      display: none;
+    }
+  }
 }
 
 @layer utilities {
