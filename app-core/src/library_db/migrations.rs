@@ -21,7 +21,7 @@ use super::schema::songs;
 use super::songs::{append_songs, update_library_meta};
 use super::sql_functions::json_extract_text;
 
-const SCHEMA_VERSION: i32 = 6;
+const SCHEMA_VERSION: i32 = 7;
 
 static MIGRATING: AtomicBool = AtomicBool::new(false);
 static MIGRATION_TOTAL: AtomicUsize = AtomicUsize::new(0);
@@ -245,7 +245,12 @@ pub(super) fn run_migrations(conn: &mut SqliteConnection) -> Result<(), Nighting
         ",
         )?;
     }
-    if version < 4 {
+    if version < 7 {
+        // This migration (adding multi-source tracking) was ported in from a
+        // lineage where it was gated on `version < 4`; this fork had already
+        // diverged past schema version 4, so that guard was unreachable for
+        // any install already at version 6. Gate on the bumped
+        // `SCHEMA_VERSION` instead so it actually runs for those installs.
         conn.batch_execute(
             "
             ALTER TABLE songs ADD COLUMN source_id TEXT;

@@ -19,6 +19,10 @@ below.
 - The analysis status badge no longer shows for songs that are already ready to sing, so the library list only calls out songs that are queued, analyzing, not yet analyzed, or failed.
 - On narrow phone-width screens, the song table now shows the artist name again instead of hiding it, by reclaiming the room the status badge no longer needs as often.
 
+### Fixes
+
+- Fixed an upgrade bug where an existing library could end up with no songs showing after updating, because a database migration for multi-source support was silently skipped on installs that had already reached a later schema version.
+
 ## [1.5.0] - 2026-12-08
 
 ### Features
