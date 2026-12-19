@@ -249,9 +249,15 @@
     }
   }
 
+  /* Most rows no longer show a Status badge once analysis is ready, so give
+     Band the room Status used to need here instead of dropping Band outright. */
   @container (max-width: 920px) {
     .song-table-band {
-      display: none;
+      width: 6rem;
+    }
+
+    .song-table-status {
+      width: 6rem;
     }
   }
 
@@ -267,27 +273,17 @@
       display: none;
     }
 
+    .song-table-band {
+      width: 5rem;
+    }
+
     .song-table-status {
-      width: 7.5rem;
+      width: 5rem;
     }
 
     /* Never collapsed below fitting both buttons, same guarantee as Status. */
     .song-table-actions {
       min-width: 4rem;
-    }
-  }
-
-  /* Below typical phone widths, trade Status's reserved width back for Band:
-     most rows no longer show a badge once analysis is ready, so Status rarely
-     needs its full width here, while Band is otherwise dropped entirely. */
-  @container (max-width: 460px) {
-    .song-table-band {
-      display: table-cell;
-      width: 5rem;
-    }
-
-    .song-table-status {
-      width: 5rem;
     }
   }
 

@@ -17,7 +17,7 @@ below.
 
 - Song details now shows when a song was last analyzed and its alignment backend appears as a small badge alongside the AI transcribed/aligned status, so you can tell at a glance what produced its current timing.
 - The analysis status badge no longer shows for songs that are already ready to sing, so the library list only calls out songs that are queued, analyzing, not yet analyzed, or failed.
-- On narrow phone-width screens, the song table now shows the artist name again instead of hiding it, by reclaiming the room the status badge no longer needs as often. On the smallest phone screens, the status badge steps aside entirely so the title and artist stay readable.
+- On narrower screens, the song table now shows the artist name again instead of hiding it, by reclaiming the room the status badge no longer needs as often. On the smallest phone screens, the status badge steps aside entirely so the title and artist stay readable.
 
 ### Fixes
 
