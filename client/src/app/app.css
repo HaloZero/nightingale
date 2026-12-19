@@ -215,9 +215,10 @@
     width: 9rem;
   }
 
+  /* Fixed to fit its two icon buttons exactly, so it never competes with
+     Song/Album for left-over space under `table-layout: auto`. */
   .song-table-actions {
-    width: auto;
-    max-width: 2rem;
+    width: 4rem;
   }
 
   .song-table-header {
@@ -249,15 +250,11 @@
     }
   }
 
-  /* Most rows no longer show a Status badge once analysis is ready, so give
-     Band the room Status used to need here instead of dropping Band outright. */
+  /* Status is blank for most rows once a song is ready, and it's still
+     visible from the song's own details, so drop it here instead of Band. */
   @container (max-width: 920px) {
-    .song-table-band {
-      width: 6rem;
-    }
-
     .song-table-status {
-      width: 6rem;
+      display: none;
     }
   }
 
@@ -274,24 +271,7 @@
     }
 
     .song-table-band {
-      width: 5rem;
-    }
-
-    .song-table-status {
-      width: 5rem;
-    }
-
-    /* Never collapsed below fitting both buttons, same guarantee as Status. */
-    .song-table-actions {
-      min-width: 4rem;
-    }
-  }
-
-  /* On the smallest phones, Song and Band need the room more than Status
-     does: Status is still available from the song's own details. */
-  @container (max-width: 380px) {
-    .song-table-status {
-      display: none;
+      width: 6rem;
     }
   }
 }
