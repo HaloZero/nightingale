@@ -13,6 +13,7 @@ pub mod nge_format;
 mod playback;
 mod playback_queue;
 mod playback_session;
+mod plugin;
 mod profile;
 mod remote_control;
 mod scanner;
@@ -43,7 +44,9 @@ pub use cache::{
 };
 pub use config::{AppConfig, LibrarySource, LibrarySourceEntry, WindowState};
 pub use library_db::{init_library, library_db_path};
-pub use library_menu::{LibraryMenuItem, LibraryMenuItems, load_library_menu_items};
+pub use library_menu::{
+    LibraryMenuItem, LibraryMenuItems, load_distinct_languages, load_library_menu_items,
+};
 pub use library_model::{
     LibraryMenuFilters, LoadSongsParams, SongSort, SongSortColumn, SongTarget, SongsMeta,
     SongsStore, SortDirection,
@@ -51,7 +54,7 @@ pub use library_model::{
 pub use lyrics::{
     LineWindow, LrclibCandidate, LyricsFile, SidecarLrc, SidecarLrcKind, align_lrc_lyrics,
     apply_timed_lyrics, load_lyrics_file, load_sidecar_lrc, provide_lrc, save_lyrics_and_realign,
-    search_lrclib_for_hash,
+    save_transcript_timing, search_lrclib_for_hash,
 };
 pub use media_server::{MediaEndpoint, local_media_roots};
 pub use playback::{
@@ -63,6 +66,13 @@ pub use playback::{
 };
 pub use playback_queue::{PlaybackQueue, PlaybackQueueEntry};
 pub use playback_session::{PlaybackPlayer, PlaybackSession, PlaybackSessionStore};
+pub use plugin::{
+    PluginDescriptor, PluginDownloadEvent, PluginDownloadFinished, PluginDownloadProgress,
+    PluginManifest, PluginSettingSchema, PluginSettingType, RemoteSearchResult, add_plugin,
+    add_plugin_by_path, get_plugin_config, get_plugin_song, list_plugins, materialize_plugin_song,
+    plugin_resolve, plugin_resolve as resolve_plugin_song, plugin_search, plugins_dir,
+    remove_plugin, set_plugin_config,
+};
 pub use profile::ProfileStore;
 pub use remote_control::{REMOTE_PORT, RemoteControl, RemoteInfo, lan_base, lan_ip};
 pub use scanner::{CacheReconcileSummary, reconcile_cache, start_scan};
@@ -92,14 +102,17 @@ pub use vendor::{
     step_install_python,
 };
 
-fn sync_library_meta(config: &AppConfig) -> Result<(), String> {
-    let label = config
+pub(crate) fn sync_library_meta(config: &AppConfig) -> Result<(), String> {
+    let mut label = config
         .library_sources
         .iter()
         .map(|entry| entry.label.as_str())
         .collect::<Vec<_>>()
         .join(", ");
     let count = library_db::count_songs().map_err(|error| error.to_string())?;
+    if label.is_empty() && count > 0 {
+        label = "Library".to_string();
+    }
     library_db::update_library_meta(&label, count).map_err(|error| error.to_string())
 }
 
@@ -133,7 +146,7 @@ pub fn set_library_source(source: LibrarySource) -> Result<AppConfig, String> {
     let previous = config
         .library_sources
         .iter()
-        .find(|entry| entry.source.kind() == source.kind())
+        .find(|entry| entry.source.identity_key() == source.identity_key())
         .map(|entry| entry.id.clone());
     let entry = config.upsert_source(source);
     config.last_folder = None;

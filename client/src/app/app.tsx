@@ -12,6 +12,7 @@ import { MenuFocusProvider } from '@/features/menu/providers/menu-focus-context'
 import { Playback } from '@/features/playback/playback';
 import { RemoteQueuePage } from '@/features/remote/remote-queue';
 import { SettingsPage } from '@/features/settings/settings';
+import { TimingEditorPage } from '@/features/timing-editor/timing-editor-page';
 import { useUpdate } from '@/features/updates/queries/use-update';
 import { syncLanguagePreference, useTranslation } from '@/i18n';
 import { Toaster } from '@/shared/components/ui/sonner';
@@ -45,9 +46,10 @@ const InnerWrapper = () => (
           <Routes>
             <Route path="/" element={<MenuLayout />}>
               <Route index element={<LibraryPage />} />
-              <Route path="settings" element={<SettingsPage />} />
+              <Route path="settings/:tab?" element={<SettingsPage />} />
             </Route>
             <Route path="/playback" element={<Playback />} />
+            <Route path="/timing/:fileHash" element={<TimingEditorPage />} />
           </Routes>
         </TauriAppShell>
       </BrowserRouter>

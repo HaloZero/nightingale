@@ -1,3 +1,4 @@
+mod plugins;
 mod vendor;
 
 use std::{
@@ -114,6 +115,29 @@ impl CommandState {
         };
         *stored = microphones;
         stored.clone()
+    }
+
+    /// Current remote-visible playback state as `(event, payload)` pairs, sent
+    /// when a WebSocket connects so reconnecting clients catch up on missed events.
+    pub fn remote_snapshot(&self) -> Vec<(&'static str, Value)> {
+        let mut snapshot = Vec::new();
+
+        if let Ok(entries) = self.playback_queue.entries()
+            && let Ok(value) = serde_json::to_value(entries)
+        {
+            snapshot.push(("playback-queue-changed", value));
+        }
+        if let Ok(value) = serde_json::to_value(self.playback_status()) {
+            snapshot.push(("playback-status-changed", value));
+        }
+        if let Ok(value) = serde_json::to_value(self.playback_progress()) {
+            snapshot.push(("playback-progress-changed", value));
+        }
+        if let Ok(value) = serde_json::to_value(self.playback_options()) {
+            snapshot.push(("playback-options-changed", value));
+        }
+
+        snapshot
     }
 }
 
@@ -714,6 +738,22 @@ pub async fn dispatch(state: CommandState, name: &str, payload: Value) -> CmdRes
                 .map_err(|e| ApiError::internal(e.to_string()))?;
             Ok(serde_json::to_value(items).map_err(serde_err)?)
         }
+        "load_distinct_languages" => {
+            let languages: Vec<String> = app_core::load_distinct_languages()
+                .map_err(|e| ApiError::internal(e.to_string()))?;
+            Ok(serde_json::to_value(languages).map_err(serde_err)?)
+        }
+
+        // ── Plugins ──────────────────────────────────────────────────────
+        "list_plugins" => plugins::list_plugins_cmd().await,
+        "add_plugin" => plugins::add_plugin_cmd(events, payload).await,
+        "remove_plugin" => plugins::remove_plugin_cmd(events, payload).await,
+        "get_plugin_config" => plugins::get_plugin_config_cmd(payload).await,
+        "set_plugin_config" => plugins::set_plugin_config_cmd(payload).await,
+        "plugin_search" => plugins::plugin_search_cmd(payload).await,
+        "plugin_resolve" => plugins::plugin_resolve_cmd(payload).await,
+        "plugin_song" => plugins::plugin_song_cmd(payload).await,
+        "plugin_download" => plugins::plugin_download_cmd(events, payload).await,
 
         // ── Analyzer ─────────────────────────────────────────────────────
         "enqueue" => {
@@ -817,6 +857,18 @@ pub async fn dispatch(state: CommandState, name: &str, payload: Value) -> CmdRes
             }
             let args: Args = deserialize(payload)?;
             app_core::apply_timed_lyrics(&args.file_hash, &args.lrc_text)
+                .map_err(ApiError::bad_request)?;
+            Ok(Value::Null)
+        }
+        "save_transcript_timing" => {
+            #[derive(Deserialize)]
+            #[serde(rename_all = "camelCase")]
+            struct Args {
+                file_hash: String,
+                segments: Value,
+            }
+            let args: Args = deserialize(payload)?;
+            app_core::save_transcript_timing(&args.file_hash, args.segments)
                 .map_err(ApiError::bad_request)?;
             Ok(Value::Null)
         }

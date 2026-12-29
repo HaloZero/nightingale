@@ -13,6 +13,7 @@ export type DialogMode =
   | 'update'
   | 'donate'
   | 'clear-playback-queue'
+  | 'restore-defaults'
   | 'folder-connect'
   | 'jellyfin-connect'
   | 'navidrome-connect'
@@ -22,6 +23,7 @@ export type DialogMode =
   | { mode: 'view-lyrics'; song: Song }
   | { mode: 'song-leaderboard'; song: Song }
   | { mode: 'clear-cache'; target: ClearCacheTarget }
+  | { mode: 'plugin-settings'; pluginId: string }
   | null;
 
 const dialogAtom = atom<DialogMode>(null);

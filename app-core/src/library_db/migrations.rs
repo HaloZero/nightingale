@@ -14,14 +14,14 @@ use diesel::sqlite::SqliteConnection;
 use crate::cache::songs_path;
 use crate::error::NightingaleError;
 use crate::library_model::SongsStore;
-use crate::song::{Song, SongOrigin};
+use crate::song::{Song, SongOrigin, normalize_language};
 
 use super::connection::{with_conn, with_conn_mut};
 use super::schema::songs;
 use super::songs::{append_songs, update_library_meta};
 use super::sql_functions::json_extract_text;
 
-const SCHEMA_VERSION: i32 = 7;
+const SCHEMA_VERSION: i32 = 8;
 
 static MIGRATING: AtomicBool = AtomicBool::new(false);
 static MIGRATION_TOTAL: AtomicUsize = AtomicUsize::new(0);
@@ -261,8 +261,46 @@ pub(super) fn run_migrations(conn: &mut SqliteConnection) -> Result<(), Nighting
         ",
         )?;
     }
+    if version < 8 {
+        // Ported in from a lineage gated on `version < 5`; this fork had
+        // already diverged past that, so the guard is bumped to the current
+        // `SCHEMA_VERSION` so it actually runs for installs already at 7.
+        normalize_language_values(conn)?;
+    }
     conn.batch_execute(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
     Ok(())
+}
+
+fn normalize_language_values(conn: &mut SqliteConnection) -> Result<(), NightingaleError> {
+    let rows = songs::table
+        .filter(songs::language.is_not_null())
+        .select((songs::id, songs::language, songs::payload))
+        .load::<(i64, Option<String>, String)>(conn)?;
+    conn.transaction::<_, NightingaleError, _>(|conn| {
+        for (id, language, payload) in rows {
+            let Some(raw) = language else {
+                continue;
+            };
+            let normalized = normalize_language(&raw);
+            if normalized == raw {
+                continue;
+            }
+            let Ok(mut song) = serde_json::from_str::<Song>(&payload) else {
+                continue;
+            };
+            song.language = Some(normalized.clone());
+            let Ok(new_payload) = serde_json::to_string(&song) else {
+                continue;
+            };
+            diesel::update(songs::table.filter(songs::id.eq(id)))
+                .set((
+                    songs::language.eq(Some(normalized)),
+                    songs::payload.eq(new_payload),
+                ))
+                .execute(conn)?;
+        }
+        Ok(())
+    })
 }
 
 pub(super) fn maybe_start_songs_json_migration() {

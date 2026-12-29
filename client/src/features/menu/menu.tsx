@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 
 import { EXIT_SUPPORTED } from '@/bridge/exit';
 import { EditLyricsDialog } from '@/features/lyrics/components';
@@ -13,9 +13,12 @@ import { Sidebar } from '@/features/menu/components/sidebar/sidebar';
 import { useDialog, type DialogMode } from '@/features/menu/hooks/use-dialog';
 import { useMenuNav } from '@/features/menu/hooks/use-menu-nav';
 import { QueuePlaybackListener } from '@/features/playback-queue/components/queue-playback-listener';
+import { PluginSettingsDialog } from '@/features/plugins/components/plugin-settings-dialog';
 import { CreateProfileDialog } from '@/features/profiles/components/create';
 import { LeaderboardsDialog } from '@/features/profiles/components/leaderboards';
 import { SelectProfileDialog } from '@/features/profiles/components/select';
+import { settingsTabFromPath } from '@/features/settings/components/constants';
+import { RestoreDefaultsDialog } from '@/features/settings/components/restore-defaults-dialog';
 import { Setup } from '@/features/setup/components/setup';
 import { useShouldRunSetup } from '@/features/setup/hooks/use-should-run-setup';
 import { FolderConnectDialog } from '@/features/sources/components/folder-connect';
@@ -38,11 +41,18 @@ export const MenuLayout = () => {
   const { mode, setMode } = useDialog();
   const { shouldRunSetup } = useShouldRunSetup();
   const location = useLocation();
+  const navigate = useNavigate();
 
+  const isSettingsPage = settingsTabFromPath(location.pathname) !== null;
   const isContentPage = location.pathname !== '/';
-  const overlayOpen = isContentPage || mode !== null || shouldRunSetup;
+  const overlayOpen = (!isSettingsPage && isContentPage) || mode !== null || shouldRunSetup;
 
   const onBack = useCallback(() => {
+    if (isSettingsPage) {
+      void navigate('/');
+      return;
+    }
+
     setMode((prev) => {
       if (prev === null) {
         // Web mode has no app to exit; swallow the back input rather than
@@ -56,9 +66,9 @@ export const MenuLayout = () => {
 
       return prev;
     });
-  }, [setMode]);
+  }, [isSettingsPage, navigate, setMode]);
 
-  useMenuNav({ overlayOpen, onBack });
+  useMenuNav({ overlayOpen, onBack, settingsPage: isSettingsPage });
 
   return (
     <Sidebar>
@@ -73,7 +83,9 @@ export const MenuLayout = () => {
       <EditLyricsDialog />
       <ViewLyricsDialog />
       <ClearCacheDialog />
+      <RestoreDefaultsDialog />
       <SourceDialogs mode={mode} />
+      <PluginSettingsDialog />
       <QueuePlaybackListener />
       <Setup />
       <SidebarInset>

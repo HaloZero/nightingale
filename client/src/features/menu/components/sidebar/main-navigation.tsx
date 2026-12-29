@@ -58,6 +58,7 @@ import type { LibraryMenuFilters } from '@/types/LibraryMenuFilters';
 import type { LibraryMenuItem } from '@/types/LibraryMenuItem';
 
 import { FolderActions } from './folder-actions';
+import { SidebarDivider } from './sidebar-divider';
 
 type NavSectionConfig = {
   section: LibraryMenuSection;
@@ -513,6 +514,7 @@ export const MainNavigation = ({
         focusedSidebarIndex={folderFocusedSidebarIndex}
         registerCallback={registerFolderCallback}
       />
+      <SidebarDivider />
       <div
         ref={setScrollContainer}
         className="no-scrollbar min-h-0 flex-1 overflow-auto overscroll-contain"

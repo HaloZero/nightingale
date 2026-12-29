@@ -65,6 +65,11 @@ const librarySourceSchema: z.ZodType<LibrarySource> = z.discriminatedUnion('kind
     client_id: z.string(),
     section_ids: z.array(z.string()),
   }),
+  z.object({
+    kind: z.literal('plugin'),
+    plugin_id: z.string(),
+    config: z.record(z.string(), z.unknown()),
+  }),
 ]);
 
 const librarySourceEntrySchema: z.ZodType<LibrarySourceEntry> = z.object({
@@ -169,6 +174,9 @@ export const appConfigSchema: z.ZodType<AppConfig> = z.object({
   lyrics_scale: nullableNumber,
   pitch_graph_scale: nullableNumber,
   lyrics_romanization_mode: nullableString,
+  lyrics_backdrop_color: nullableString,
+  lyrics_unsung_color: nullableString,
+  lyrics_sung_color: nullableString,
   separator: nullableString,
   asr_engine: nullableString,
   align_backend: nullableString,
@@ -194,6 +202,7 @@ export const appConfigSchema: z.ZodType<AppConfig> = z.object({
   language_overrides: z.record(z.string(), z.string()).nullable(),
   debug_mode: nullableBoolean,
   analyzer_setup_version: nullableNumber,
+  plugin_settings: z.record(z.string(), z.unknown()),
 });
 
 export const songsMetaSchema: z.ZodType<SongsMeta> = z.object({
@@ -231,6 +240,13 @@ const songOriginSchema: z.ZodType<SongOrigin> = z.discriminatedUnion('kind', [
     kind: z.literal('plex'),
     item_id: z.string(),
     part_key: z.string(),
+    container: nullableString,
+    cover_tag: nullableString,
+  }),
+  z.object({
+    kind: z.literal('plugin'),
+    plugin_id: z.string(),
+    ref_id: z.string(),
     container: nullableString,
     cover_tag: nullableString,
   }),

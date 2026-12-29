@@ -31,7 +31,7 @@ pub enum LibrarySource {
         /// format + migration semantics.
         access_token: String,
         /// Stable per-install identifier we hand to Jellyfin in the
-        /// `X-Emby-Authorization` header. Generated once at connect time.
+        /// `Authorization` header. Generated once at connect time.
         device_id: String,
         /// Ids of the Jellyfin libraries (user views) the scan is restricted
         /// to. Empty means "every library" — preserves the pre-selection
@@ -62,6 +62,16 @@ pub enum LibrarySource {
         /// One or more explicitly selected Plex music section keys.
         section_ids: Vec<String>,
     },
+    Plugin {
+        plugin_id: String,
+        #[serde(default = "default_plugin_config")]
+        #[ts(type = "Record<string, unknown>")]
+        config: serde_json::Value,
+    },
+}
+
+fn default_plugin_config() -> serde_json::Value {
+    serde_json::json!({})
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS, PartialEq, Eq)]
@@ -131,6 +141,11 @@ impl std::fmt::Debug for LibrarySource {
                 .field("client_id", client_id)
                 .field("section_ids", section_ids)
                 .finish(),
+            Self::Plugin { plugin_id, .. } => formatter
+                .debug_struct("Plugin")
+                .field("plugin_id", plugin_id)
+                .field("config", &"[REDACTED]")
+                .finish(),
         }
     }
 }
@@ -142,6 +157,7 @@ impl LibrarySource {
             Self::Jellyfin { .. } => "jellyfin",
             Self::Navidrome { .. } => "navidrome",
             Self::Plex { .. } => "plex",
+            Self::Plugin { .. } => "plugin",
         }
     }
 
@@ -162,9 +178,17 @@ impl LibrarySource {
                 username,
                 ..
             } => format!("plex:{base_url}:{machine_id}:{username}"),
+            Self::Plugin { plugin_id, .. } => format!("plugin:{plugin_id}"),
         };
         let digest = blake3::hash(identity.as_bytes()).to_hex()[..12].to_string();
         format!("{}-{digest}", self.kind())
+    }
+
+    pub(crate) fn identity_key(&self) -> String {
+        match self {
+            Self::Plugin { plugin_id, .. } => format!("plugin:{plugin_id}"),
+            _ => self.kind().to_string(),
+        }
     }
 
     pub fn display_label(&self) -> String {
@@ -173,6 +197,7 @@ impl LibrarySource {
             Self::Jellyfin { base_url, .. } => format!("Jellyfin: {base_url}"),
             Self::Navidrome { base_url, .. } => format!("Navidrome: {base_url}"),
             Self::Plex { server_name, .. } => format!("Plex: {server_name}"),
+            Self::Plugin { plugin_id, .. } => format!("Plugin: {plugin_id}"),
         }
     }
 
@@ -224,6 +249,7 @@ impl LibrarySource {
                 client_id,
                 section_ids,
             },
+            Self::Plugin { plugin_id, config } => Self::Plugin { plugin_id, config },
         }
     }
 }
@@ -287,6 +313,9 @@ pub struct AppConfig {
     pub lyrics_scale: Option<f64>,
     pub pitch_graph_scale: Option<f64>,
     pub lyrics_romanization_mode: Option<String>,
+    pub lyrics_backdrop_color: Option<String>,
+    pub lyrics_unsung_color: Option<String>,
+    pub lyrics_sung_color: Option<String>,
     pub separator: Option<String>,
     pub asr_engine: Option<String>,
     pub align_backend: Option<String>,
@@ -342,6 +371,9 @@ pub struct AppConfig {
     pub debug_mode: Option<bool>,
     #[serde(default)]
     pub analyzer_setup_version: Option<u32>,
+    #[serde(default)]
+    #[ts(type = "Record<string, unknown>")]
+    pub plugin_settings: HashMap<String, serde_json::Value>,
 }
 
 fn default_data_path_option() -> Option<PathBuf> {
@@ -403,6 +435,9 @@ impl Default for AppConfig {
             lyrics_scale: None,
             pitch_graph_scale: None,
             lyrics_romanization_mode: None,
+            lyrics_backdrop_color: None,
+            lyrics_unsung_color: None,
+            lyrics_sung_color: None,
             separator: None,
             asr_engine: None,
             align_backend: None,
@@ -421,6 +456,7 @@ impl Default for AppConfig {
             language_overrides: None,
             debug_mode: None,
             analyzer_setup_version: None,
+            plugin_settings: HashMap::new(),
         }
     }
 }
@@ -466,7 +502,7 @@ impl AppConfig {
         }
 
         let mut seen = HashSet::new();
-        let mut seen_kinds = HashSet::new();
+        let mut seen_identities = HashSet::new();
         self.library_sources.retain_mut(|entry| {
             if entry.id.is_empty() {
                 entry.id = entry.source.stable_id();
@@ -474,7 +510,7 @@ impl AppConfig {
             if entry.label.is_empty() {
                 entry.label = entry.source.display_label();
             }
-            seen.insert(entry.id.clone()) && seen_kinds.insert(entry.source.kind())
+            seen.insert(entry.id.clone()) && seen_identities.insert(entry.source.identity_key())
         });
 
         self.library_source = self
@@ -492,7 +528,7 @@ impl AppConfig {
         if let Some(existing) = self
             .library_sources
             .iter_mut()
-            .find(|existing| existing.source.kind() == entry.source.kind())
+            .find(|existing| existing.source.identity_key() == entry.source.identity_key())
         {
             *existing = entry.clone();
         } else {
@@ -588,7 +624,11 @@ impl AppConfig {
                     || cfg
                         .library_sources
                         .iter()
-                        .any(|entry| has_plaintext_secret(&entry.source));
+                        .any(|entry| has_plaintext_secret(&entry.source))
+                    || crate::plugin::plugin_settings_need_encryption(
+                        &cfg.effective_data_path(),
+                        &cfg.plugin_settings,
+                    );
                 let needs_save = !had_data_path
                     || (!had_library_source && had_legacy_folder)
                     || (!had_sources && cfg.library_source.is_some())
@@ -605,6 +645,10 @@ impl AppConfig {
                     );
                     entry.source = source.map_secret(secret::decrypt_string);
                 }
+                crate::plugin::decrypt_plugin_settings(
+                    &cfg.effective_data_path(),
+                    &mut cfg.plugin_settings,
+                );
                 (cfg.with_defaults(), needs_save, !has_library_source_key)
             }
             None => (Self::default().with_defaults(), true, false),
@@ -643,6 +687,10 @@ impl AppConfig {
             .library_sources
             .first()
             .map(|entry| entry.source.clone());
+        crate::plugin::encrypt_plugin_settings(
+            &for_disk.effective_data_path(),
+            &mut for_disk.plugin_settings,
+        );
         if let Ok(json) = serde_json::to_string_pretty(&for_disk) {
             let _ = std::fs::write(&path, json);
         }
@@ -744,6 +792,15 @@ fn has_plaintext_secret(src: &LibrarySource) -> bool {
         LibrarySource::Jellyfin { access_token, .. } => access_token,
         LibrarySource::Navidrome { password, .. } => password,
         LibrarySource::Plex { access_token, .. } => access_token,
+        LibrarySource::Plugin { config, .. } => {
+            return config.as_object().is_some_and(|values| {
+                values.values().any(|value| {
+                    value
+                        .as_str()
+                        .is_some_and(|text| !text.is_empty() && !secret::is_encrypted(text))
+                })
+            });
+        }
     };
     !secret.is_empty() && !secret::is_encrypted(secret)
 }

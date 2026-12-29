@@ -38,8 +38,8 @@ const buildLibraryMenuFilters = (filter: RawLibraryFilter): LibraryMenuFilters =
   status: filter.status ?? null,
   transcript_source: filter.transcript_source ?? null,
   source_id: filter.source_id ?? null,
-  search: null,
   language: filter.language ?? null,
+  search: null,
 });
 
 export const useSongsMeta = () => {

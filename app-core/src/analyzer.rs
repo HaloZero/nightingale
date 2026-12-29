@@ -17,7 +17,8 @@ use crate::library_db;
 use crate::library_model::{LibraryMenuFilters, SongTarget};
 use crate::lyrics::{fetch_lrclib_lyrics, local_lyrics_path, write_lyrics_file};
 use crate::song::{
-    AnalysisSnapshot, Song, SongOrigin, TranscriptSource, compute_file_hash, read_transcript_meta,
+    AnalysisSnapshot, Song, SongOrigin, TranscriptSource, compute_file_hash,
+    normalize_language_option, read_transcript_meta,
 };
 use crate::source::{remote_media_path, source_for_song};
 
@@ -679,7 +680,7 @@ pub(crate) fn update_song_analyzed(
         return false;
     };
     song.is_analyzed = is_analyzed;
-    song.language = language;
+    song.language = normalize_language_option(language);
     song.transcript_source = transcript_source;
     if is_analyzed {
         song.key = key;
@@ -1706,7 +1707,10 @@ fn prepare_audio_for_analysis(
         SongOrigin::LocalFile => Ok((song.clone(), song.path.clone(), song.file_hash.clone())),
         // Remote origins go through their owning source's `ensure_local_media`
         // and then get rekeyed to the true Blake3 hash.
-        SongOrigin::Jellyfin { .. } | SongOrigin::Navidrome { .. } | SongOrigin::Plex { .. } => {
+        SongOrigin::Jellyfin { .. }
+        | SongOrigin::Navidrome { .. }
+        | SongOrigin::Plex { .. }
+        | SongOrigin::Plugin { .. } => {
             let source = source_for_song(song)?;
             let downloaded_path = source.ensure_local_media(song, cache)?;
 

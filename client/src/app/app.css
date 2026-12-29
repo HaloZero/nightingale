@@ -284,6 +284,7 @@
 
   .themed-scrollbar::-webkit-scrollbar {
     width: 0.625rem;
+    height: 0.625rem;
   }
 
   .themed-scrollbar::-webkit-scrollbar-track {
@@ -291,6 +292,7 @@
   }
 
   .themed-scrollbar::-webkit-scrollbar-thumb {
+    min-width: 2.5rem;
     min-height: 2.5rem;
     border: 2px solid transparent;
     border-radius: 999px;
@@ -316,6 +318,31 @@
    * slider while web and Linux stayed light. Explicit track and thumb keep the
    * seek bar identical on every platform.
    */
+  .color-slider-input {
+    appearance: none;
+    background: transparent;
+  }
+
+  .color-slider-input::-webkit-slider-runnable-track {
+    height: 1px;
+  }
+
+  .color-slider-input::-webkit-slider-thumb {
+    appearance: none;
+    width: 1px;
+    height: 1px;
+  }
+
+  .color-slider-input::-moz-range-track {
+    height: 1px;
+  }
+
+  .color-slider-input::-moz-range-thumb {
+    width: 1px;
+    height: 1px;
+    border: 0;
+  }
+
   .seek-slider {
     appearance: none;
     background: transparent;

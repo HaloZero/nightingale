@@ -13,6 +13,14 @@ below.
 
 ## [Unreleased]
 
+### Features
+
+- Library filters now live behind a filter button that opens a side panel, with a new Language filter so you can show only songs in a specific language, including USDX songs whose language is stored by name.
+- Fine-tune lyric timing on a new editor page: drag lines and words on a zoomable timeline, link or detach their boundaries, preview with the same lyrics view as playback, and save in place.
+- Playback settings now let you pick the lyrics backdrop, unsung, and sung colors with a live preview, opacity controls, and reset options for each color.
+- Settings moved into the left sidebar: a back-to-songs button and icon navigation open General, Playback, Analysis, Plugins, and Log pages at `/settings/...`, each with its own header, description, and labeled sections. Restore Defaults sits under Log behind a confirmation warning. The settings sidebar, content, footer controls, and confirmation modal all remain keyboard- and gamepad-navigable.
+- Added plugin data sources: install out-of-process plugins from a local folder or a GitHub repository, configure them in Settings, and search remote catalogs from the library search bar. Remote results appear inline in the song list with their plugin shown as the source; they download into the library for automatic analysis when you analyze them, with plugin thumbnails, source video playback, and live download progress in the status badge. Removing a plugin keeps its already-downloaded songs in the library.
+
 ### Improvements
 
 - Song details now shows when a song was last analyzed and its alignment backend appears as a small badge alongside the AI transcribed/aligned status, so you can tell at a glance what produced its current timing.
@@ -21,6 +29,9 @@ below.
 
 ### Fixes
 
+- Nightingale can connect to Jellyfin servers that have legacy authorization turned off, the default since Jellyfin 12. It now sends its client details in the standard `Authorization` header instead of only `X-Emby-Authorization`, which those servers ignore. A failed connection test or login on desktop also shows the error text instead of "undefined".
+- The phone link QR code now shows in installed desktop builds instead of an empty white frame.
+- The phone queue page now reconnects after the phone locks or loses network and refreshes the queue and playback controls, so it no longer stays out of sync with the host.
 - Fixed an upgrade bug where an existing library could end up with no songs showing after updating, because a database migration for multi-source support was silently skipped on installs that had already reached a later schema version.
 - Fixed the song table's actions column sometimes stretching much wider than its two buttons needed, crowding out the other columns.
 
@@ -39,6 +50,7 @@ below.
 
 ### Improvements
 
+- The sidebar cache summary now starts compact, showing the total space used, colored usage bar, and a toggle. Expanding it shows the cache-clearing buttons and the songs, videos, models, and other breakdown.
 - A small blue hint now appears on the profile picture and next to “Re-run Setup” for existing installs that should re-run setup to pick up the new analysis optimizations. It disappears for good once setup is run again.
 - Playback now requests a screen wake lock while a song is actively playing, so mobile and desktop browsers stop dimming or locking the screen mid-song. The lock releases on pause, on song end, and when the tab is backgrounded, and is re-requested automatically once the tab is visible again while still playing. No effect where the browser doesn't support the Wake Lock API. Check [caniuse](https://caniuse.com/wake-lock) for capabilities.
 - Playback on mobile web no longer loads or renders decorative backgrounds (shaders, Pixabay clips, custom backgrounds, or a video song's own bundled video), so a phone browser only has to load audio and lyrics. Desktop and the Tauri app are unaffected. The theme/flavor touch controls and their status text are hidden on mobile web accordingly.
